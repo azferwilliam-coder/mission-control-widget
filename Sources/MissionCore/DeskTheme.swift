@@ -3,7 +3,8 @@ import Foundation
 // MARK: - Desk Theme (shared file)
 //
 // One colour and one pattern, chosen from the right-click Theme menu of any desktop add-on and followed by all of them:
-// Mission Control Widget, Smart Corner, Desk Drawer, Horizon Strip and Liquid Gold Glint.
+// Mission Control Widget, Smart Corner, Desk Drawer, Horizon Strip, Dock Tab and Liquid Gold Glint.
+// Designs (Kintsugi, Orbits...) are complete looks: each has its own colour, so it's stored as that colour plus that pattern.
 // The same file lives in each app's core module. Keep every copy identical.
 //
 // How the apps talk to each other (also the hook for anything new, such as a future wallpaper app):
@@ -30,7 +31,7 @@ public struct ThemeRGB: Equatable, Sendable {
     }
 }
 
-/// The six colours. Amber Dusk is today's look and the default.
+/// The six classic colours, then the colours that each belong to one design. Amber Dusk is today's look and the default.
 public enum ThemeColour: String, CaseIterable, Sendable {
     case amberDusk = "amber-dusk"
     case champagne = "champagne"
@@ -38,6 +39,31 @@ public enum ThemeColour: String, CaseIterable, Sendable {
     case silverFrost = "silver-frost"
     case emerald = "emerald"
     case oxblood = "oxblood"
+    // Design colours (only ever used with their own design)
+    case kintsugiGold = "kintsugi-gold"
+    case orbitGold = "orbit-gold"
+    case flowViolet = "flow-violet"
+    case terrainCyan = "terrain-cyan"
+    case plumeTeal = "plume-teal"
+    case smokePearl = "smoke-pearl"
+    case ascentGreen = "ascent-green"
+
+    /// The colours shown under Theme > Colour.
+    public static let classic: [ThemeColour] = [.amberDusk, .champagne, .roseGold, .silverFrost, .emerald, .oxblood]
+
+    /// The design this colour belongs to, or nil for a classic colour.
+    public var design: ThemePattern? {
+        switch self {
+        case .kintsugiGold: return .kintsugi
+        case .orbitGold: return .orbits
+        case .flowViolet: return .flowField
+        case .terrainCyan: return .nightTerrain
+        case .plumeTeal: return .plume
+        case .smokePearl: return .smoke
+        case .ascentGreen: return .ascent
+        default: return nil
+        }
+    }
 
     public var title: String {
         switch self {
@@ -47,6 +73,13 @@ public enum ThemeColour: String, CaseIterable, Sendable {
         case .silverFrost: return "Silver Frost"
         case .emerald: return "Emerald"
         case .oxblood: return "Oxblood"
+        case .kintsugiGold: return "Kintsugi Gold"
+        case .orbitGold: return "Orbit Gold"
+        case .flowViolet: return "Violet"
+        case .terrainCyan: return "Night Cyan"
+        case .plumeTeal: return "Plume Teal"
+        case .smokePearl: return "Pearl"
+        case .ascentGreen: return "Spring Green"
         }
     }
 
@@ -59,6 +92,13 @@ public enum ThemeColour: String, CaseIterable, Sendable {
         case .silverFrost: return ThemeRGB(hex: 0xDCE6F2)
         case .emerald: return ThemeRGB(hex: 0x86E3B8)
         case .oxblood: return ThemeRGB(hex: 0xFFA877)
+        case .kintsugiGold: return ThemeRGB(hex: 0xF2C065)
+        case .orbitGold: return ThemeRGB(hex: 0xF0CC85)
+        case .flowViolet: return ThemeRGB(hex: 0xC4A2FF)
+        case .terrainCyan: return ThemeRGB(hex: 0x7FE9FF)
+        case .plumeTeal: return ThemeRGB(hex: 0x5CE6CF)
+        case .smokePearl: return ThemeRGB(hex: 0xE6E9F0)
+        case .ascentGreen: return ThemeRGB(hex: 0xDCEB9C)
         }
     }
 
@@ -71,6 +111,13 @@ public enum ThemeColour: String, CaseIterable, Sendable {
         case .silverFrost: return ThemeRGB(hex: 0xBAC6D4)
         case .emerald: return ThemeRGB(hex: 0xD6B468)
         case .oxblood: return ThemeRGB(hex: 0xDEA054)
+        case .kintsugiGold: return ThemeRGB(hex: 0xD8A445)
+        case .orbitGold: return ThemeRGB(hex: 0xD8B068)
+        case .flowViolet: return ThemeRGB(hex: 0xA27BFF)
+        case .terrainCyan: return ThemeRGB(hex: 0x4FC8E6)
+        case .plumeTeal: return ThemeRGB(hex: 0xE7C46A)   // the feather's gold tip
+        case .smokePearl: return ThemeRGB(hex: 0xC3C8D3)
+        case .ascentGreen: return ThemeRGB(hex: 0xCFE38A)
         }
     }
 
@@ -83,10 +130,17 @@ public enum ThemeColour: String, CaseIterable, Sendable {
         case .silverFrost: return ThemeRGB(hex: 0xA3B1C2)
         case .emerald: return ThemeRGB(hex: 0x5FC496)
         case .oxblood: return ThemeRGB(hex: 0xE8895A)
+        case .kintsugiGold: return ThemeRGB(hex: 0xB98A35)
+        case .orbitGold: return ThemeRGB(hex: 0xC49A50)
+        case .flowViolet: return ThemeRGB(hex: 0x8A62E8)
+        case .terrainCyan: return ThemeRGB(hex: 0x36A8C8)
+        case .plumeTeal: return ThemeRGB(hex: 0x2FB8A3)
+        case .smokePearl: return ThemeRGB(hex: 0xA6ACB9)
+        case .ascentGreen: return ThemeRGB(hex: 0xA9C060)
         }
     }
 
-    /// The matching Liquid Gold Glint colourway (its Colourway raw value).
+    /// The matching Liquid Gold Glint colourway (its Colourway raw value). Design colours use the nearest one.
     public var glintColourway: String {
         switch self {
         case .amberDusk: return "goldNavy"
@@ -95,10 +149,18 @@ public enum ThemeColour: String, CaseIterable, Sendable {
         case .silverFrost: return "platinum"
         case .emerald: return "emerald"
         case .oxblood: return "oxblood"
+        case .kintsugiGold: return "champagne"
+        case .orbitGold: return "goldNavy"
+        case .flowViolet: return "roseGold"
+        case .terrainCyan: return "platinum"
+        case .plumeTeal: return "emerald"
+        case .smokePearl: return "platinum"
+        case .ascentGreen: return "emerald"
         }
     }
 
     /// Your own wealth wallpaper in this colour (in ~/Developer/Wallpapers), used with the Gold Lines pattern.
+    /// Design colours never go with Gold Lines; they fall back to the gold one.
     public var wealthWallpaper: String {
         switch self {
         case .amberDusk: return "wealth-gold-lines-macbook.png"
@@ -107,11 +169,12 @@ public enum ThemeColour: String, CaseIterable, Sendable {
         case .silverFrost: return "wealth-platinum-lines-macbook.png"
         case .emerald: return "wealth-emerald-gold-lines-macbook.png"
         case .oxblood: return "wealth-oxblood-gold-lines-macbook.png"
+        default: return "wealth-gold-lines-macbook.png"
         }
     }
 }
 
-/// The six patterns behind the folder labels and on the wallpaper.
+/// The six classic patterns (on the folders and the wallpaper), then the designs (wallpapers with their own colour).
 public enum ThemePattern: String, CaseIterable, Sendable {
     case goldLines = "lines"
     case artDeco = "deco"
@@ -119,6 +182,26 @@ public enum ThemePattern: String, CaseIterable, Sendable {
     case honeycomb = "honeycomb"
     case pinstripe = "pinstripe"
     case plain = "plain"
+    // Designs
+    case kintsugi = "kintsugi"
+    case orbits = "orbits"
+    case flowField = "flow"
+    case nightTerrain = "terrain"
+    case plume = "plume"
+    case smoke = "smoke"
+    case ascent = "ascent"
+
+    /// The patterns shown under Theme > Pattern.
+    public static let classic: [ThemePattern] = [.goldLines, .artDeco, .constellation, .honeycomb, .pinstripe, .plain]
+    /// The looks shown under Theme > Designs.
+    public static let designs: [ThemePattern] = [.kintsugi, .orbits, .flowField, .nightTerrain, .plume, .smoke, .ascent]
+
+    public var isDesign: Bool { designColour != nil }
+
+    /// A design's own colour, or nil for a classic pattern.
+    public var designColour: ThemeColour? {
+        ThemeColour.allCases.first { $0.design == self }
+    }
 
     public var title: String {
         switch self {
@@ -128,6 +211,13 @@ public enum ThemePattern: String, CaseIterable, Sendable {
         case .honeycomb: return "Honeycomb"
         case .pinstripe: return "Pinstripe"
         case .plain: return "Plain"
+        case .kintsugi: return "Kintsugi"
+        case .orbits: return "Orbits"
+        case .flowField: return "Flow Field"
+        case .nightTerrain: return "Night Terrain"
+        case .plume: return "Plume"
+        case .smoke: return "Smoke"
+        case .ascent: return "Ascent"
         }
     }
 }
@@ -150,7 +240,20 @@ public struct DeskThemeChoice: Equatable, Sendable {
     /// "amber-dusk/lines": recorded against each folder once its icon matches this choice.
     public var key: String { "\(colour.rawValue)/\(pattern.rawValue)" }
 
-    public var title: String { "\(colour.title), \(pattern.title)" }
+    public var title: String { pattern.isDesign ? pattern.title : "\(colour.title), \(pattern.title)" }
+
+    /// True for a classic colour with a classic pattern, or a design with its own colour.
+    public var isValid: Bool {
+        colour.design == nil ? !pattern.isDesign : colour.design == pattern
+    }
+
+    /// Mends a mixed-up pair (a design colour wins and brings its design; a design brings its colour).
+    public var normalised: DeskThemeChoice {
+        if isValid { return self }
+        if let p = colour.design { return DeskThemeChoice(colour: colour, pattern: p) }
+        if let c = pattern.designColour { return DeskThemeChoice(colour: c, pattern: pattern) }
+        return self
+    }
 }
 
 /// One folder (or drive) whose icon follows the theme, from folders.json.
@@ -185,20 +288,55 @@ public enum DeskTheme {
         public static let originalWallpaperPath = "originalWallpaperPath"
         /// [folder path from folders.json: choice key] for icons already changed.
         public static let appliedIcons = "appliedIcons"
+        /// The last classic colour and pattern ("emerald/deco"), so leaving a design goes back to it.
+        public static let lastClassic = "lastClassic"
+        /// Plain folders (and SSD) in the theme's colour, whatever the pattern. Default off.
+        public static let plainFolders = "plainFolders"
+        /// The icon look the folders should show now ("amber-dusk/plain"). Any add-on catches folders up to it.
+        public static let iconsWanted = "iconsWanted"
     }
 
     // MARK: Reading and writing the choice
 
     public static func choice(colour: String?, pattern: String?) -> DeskThemeChoice {
         DeskThemeChoice(colour: colour.flatMap(ThemeColour.init(rawValue:)) ?? .amberDusk,
-                        pattern: pattern.flatMap(ThemePattern.init(rawValue:)) ?? .goldLines)
+                        pattern: pattern.flatMap(ThemePattern.init(rawValue:)) ?? .goldLines).normalised
     }
 
+    /// The look after picking a colour and/or a pattern (or a design, which is passed as its pattern).
+    /// Picking a classic colour while a design is showing brings back your last classic pattern, and the other way round.
+    public static func combine(_ current: DeskThemeChoice, colour: ThemeColour? = nil, pattern: ThemePattern? = nil,
+                               lastClassic: DeskThemeChoice = .standard) -> DeskThemeChoice {
+        if let p = pattern, let c = p.designColour { return DeskThemeChoice(colour: c, pattern: p) }
+        if let c = colour, let p = c.design { return DeskThemeChoice(colour: c, pattern: p) }
+        let back = lastClassic.isValid && !lastClassic.pattern.isDesign ? lastClassic : .standard
+        var c = colour ?? current.colour
+        var p = pattern ?? current.pattern
+        if c.design != nil { c = back.colour }
+        if p.isDesign { p = back.pattern }
+        return DeskThemeChoice(colour: c, pattern: p)
+    }
+
+    public static func lastClassic(_ d: UserDefaults) -> DeskThemeChoice {
+        guard let key = d.string(forKey: Key.lastClassic) else { return .standard }
+        let parts = key.split(separator: "/").map(String.init)
+        let c = choice(colour: parts.first, pattern: parts.count > 1 ? parts[1] : nil)
+        return c.pattern.isDesign ? .standard : c
+    }
+
+    /// Older add-ons that don't know the designs simply read a design as Amber Dusk, Gold Lines.
     public static func read(_ d: UserDefaults) -> DeskThemeChoice {
         choice(colour: d.string(forKey: Key.colour), pattern: d.string(forKey: Key.pattern))
     }
 
     public static func write(_ c: DeskThemeChoice, to d: UserDefaults) {
+        // Remember the last classic look, so leaving a design goes back to it (even one an older version set).
+        if !c.pattern.isDesign {
+            d.set(c.key, forKey: Key.lastClassic)
+        } else if hasChosen(d), d.string(forKey: Key.colour) != c.colour.rawValue {
+            let previous = read(d)
+            if !previous.pattern.isDesign { d.set(previous.key, forKey: Key.lastClassic) }
+        }
         d.set(c.colour.rawValue, forKey: Key.colour)
         d.set(c.pattern.rawValue, forKey: Key.pattern)
         d.set(c.colour.accent.hexString, forKey: Key.accentHex)
@@ -206,7 +344,41 @@ public enum DeskTheme {
         d.set(true, forKey: Key.chosen)
     }
 
+    /// True when the stored words aren't exactly this choice (such as a mixed-up pair another version left).
+    public static func storedDiffers(from c: DeskThemeChoice, in d: UserDefaults) -> Bool {
+        d.string(forKey: Key.colour) != c.colour.rawValue || d.string(forKey: Key.pattern) != c.pattern.rawValue
+    }
+
     public static func hasChosen(_ d: UserDefaults) -> Bool { d.bool(forKey: Key.chosen) }
+
+    public static func plainFolders(_ d: UserDefaults) -> Bool { d.bool(forKey: Key.plainFolders) }
+
+    /// The icons that go with a look: with Plain Folders on, a classic look uses its colour's plain folders.
+    /// Designs already have plain folders, so they're unchanged.
+    public static func iconChoice(for c: DeskThemeChoice, plain: Bool) -> DeskThemeChoice {
+        guard plain, !c.pattern.isDesign else { return c }
+        return DeskThemeChoice(colour: c.colour, pattern: .plain)
+    }
+
+    /// The icon look the folders should show, or nil if none has been asked for yet.
+    public static func iconsWanted(_ d: UserDefaults) -> DeskThemeChoice? {
+        guard let key = d.string(forKey: Key.iconsWanted) else { return nil }
+        let parts = key.split(separator: "/").map(String.init)
+        guard parts.count == 2, ThemeColour(rawValue: parts[0]) != nil, ThemePattern(rawValue: parts[1]) != nil else { return nil }
+        return choice(colour: parts[0], pattern: parts[1])
+    }
+
+    public static func setIconsWanted(_ c: DeskThemeChoice, in d: UserDefaults) {
+        d.set(c.key, forKey: Key.iconsWanted)
+    }
+
+    /// The text sent with the change notification ("emerald/deco"), so other add-ons needn't wait for preferences.
+    public static func choice(fromNotificationObject text: String?) -> DeskThemeChoice? {
+        guard let text else { return nil }
+        let parts = text.split(separator: "/").map(String.init)
+        guard parts.count == 2, ThemeColour(rawValue: parts[0]) != nil, ThemePattern(rawValue: parts[1]) != nil else { return nil }
+        return choice(colour: parts[0], pattern: parts[1])
+    }
 
     public static func wallpaperFollows(_ d: UserDefaults) -> Bool {
         d.object(forKey: Key.wallpaperFollows) as? Bool ?? true
@@ -231,7 +403,8 @@ public enum DeskTheme {
         iconsFolder(home: home).appendingPathComponent("Themes", isDirectory: true)
     }
 
-    /// Gold Lines uses your own wealth wallpapers; other patterns use the matching made ones.
+    /// Gold Lines uses your own wealth wallpapers; other patterns and the designs use the matching made ones
+    /// ("Themes/kintsugi-gold-kintsugi.jpg").
     public static func wallpaperURL(for c: DeskThemeChoice, home: URL) -> URL {
         if c.pattern == .goldLines {
             return wallpapersFolder(home: home).appendingPathComponent(c.colour.wealthWallpaper)
@@ -280,6 +453,11 @@ public enum DeskTheme {
         if path == "~" { return home }
         if path.hasPrefix("~/") { return home.appendingPathComponent(String(path.dropFirst(2))) }
         return URL(fileURLWithPath: path)
+    }
+
+    /// The file that stops two add-ons changing icons at the same moment.
+    public static func iconsLockURL(home: URL) -> URL {
+        themesFolder(home: home).appendingPathComponent(".icons.lock")
     }
 
     /// The folders that don't yet show this choice.

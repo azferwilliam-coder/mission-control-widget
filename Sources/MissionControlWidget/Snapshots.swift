@@ -85,6 +85,11 @@ enum Snapshots {
         Dusk.snapshotClear = true
         try save(Pair(model: calm), to: dir.appendingPathComponent("5-clear-glass.png"))
         Dusk.snapshotClear = false
+
+        // The bead of light running along the tab's edge, a third of the way round.
+        let bead = DashboardModel.demo()
+        bead.beadAt = Date().addingTimeInterval(-0.5)
+        try save(TabStrip(model: bead, animate: false).padding(20).background(Color.black), to: dir.appendingPathComponent("7-bead-of-light.png"), scale: 4)
     }
 
     private static func save<V: View>(_ view: V, to url: URL, scale: CGFloat = 2) throws {

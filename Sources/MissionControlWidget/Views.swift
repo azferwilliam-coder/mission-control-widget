@@ -209,6 +209,11 @@ struct TabStrip: View {
         }
         .frame(width: Dusk.tabWidth, height: Dusk.tabHeight)
         .background { if glass { GlassBackground(radius: 22) } }
+        // A bead of light runs along the edge ten minutes before a meeting and when the focus timer finishes.
+        .overlay {
+            // Kept just inside the glass (not on the screen-edge side), so the window doesn't clip its glow.
+            if glass { EdgeBeadView(start: model.beadAt, shape: TabEdge(radius: 20.5), animate: animate).padding(.vertical, 1.5).padding(.trailing, 1.5) }
+        }
         .contentShape(TabShape(radius: 22))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Mission Control Widget")
@@ -314,9 +319,11 @@ struct DrawerPanelView: View {
             Divider().overlay(Dusk.hairline)
             MonthCalendar(model: model)
             Divider().overlay(Dusk.hairline)
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
+            // Room to breathe: label, title and time spaced apart, and a clear gap before the focus timer.
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 5) {
                     SectionLabel(text: "Next event")
+                        .padding(.bottom, 3)
                     if let e = model.nextEvent {
                         Text(e.title).font(.system(size: 14, weight: .medium)).foregroundStyle(Dusk.text).lineLimit(1)
                         Text(Format.eventWhen(start: e.start, end: e.end, isAllDay: e.isAllDay, now: model.now, timeZone: model.eventZone))
