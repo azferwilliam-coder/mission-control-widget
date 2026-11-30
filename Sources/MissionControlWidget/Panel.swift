@@ -178,11 +178,14 @@ final class DrawerController: ObservableObject {
     private func handle(_ change: (inout DrawerLogic) -> DrawerLogic.Action) {
         var l = logic
         let action = change(&l)
-        logic = l
+        // The once-a-second pointer check usually changes nothing; publishing anyway redrew the whole widget.
+        if l != logic { logic = l }
         switch action {
         case .none:
             break
         case .expand:
+            // Live figures first, so the drawer never opens on the ones from when it last closed.
+            model.drawerOpen = true
             place(size: drawerSize())
             withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { showDrawer = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in

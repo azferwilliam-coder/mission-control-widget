@@ -47,6 +47,16 @@ final class CalendarService {
         return NextEventRule.pick(items, now: now)
     }
 
+    /// Timed events starting within the next hour (for the ten-minute bead of light).
+    func upcoming(after now: Date) -> [CalendarItem] {
+        guard authorised else { return [] }
+        let predicate = store.predicateForEvents(withStart: now, end: now.addingTimeInterval(3600), calendars: nil)
+        return store.events(matching: predicate).filter { $0.startDate > now }.map {
+            CalendarItem(title: NextEventRule.displayTitle($0.title), start: $0.startDate, end: $0.endDate,
+                         isAllDay: $0.isAllDay, isCancelled: $0.status == .canceled)
+        }
+    }
+
     /// Every event overlapping the given span, for the month calendar's dots.
     func events(from start: Date, to end: Date) -> [CalendarItem] {
         guard authorised, end > start else { return [] }

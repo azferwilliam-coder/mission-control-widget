@@ -29,6 +29,13 @@ final class DashboardModel: ObservableObject {
     @Published var widgetVisible = true
     var shouldAnimate: Bool { screensAwake && widgetVisible }
     @Published var focus = FocusTimer()
+    /// When a bead of light last ran along the tab (a meeting ten minutes away, the focus timer finishing).
+    @Published var beadAt: Date?
+    /// The meetings it has run for, so it runs once per meeting.
+    private var beadEvents: Set<String> = []
+    /// Meetings starting in the next hour, for the ten-minute bead (kept apart from the shown event,
+    /// which can be one already under way).
+    private var upcoming: [CalendarItem] = []
     @Published private(set) var status: Status = .calm
 
     let homeZone = TimeZone(identifier: "Asia/Brunei") ?? .current
@@ -64,7 +71,29 @@ final class DashboardModel: ObservableObject {
     private var profilerFailures = 0
     /// Set by the window while the drawer is open, so AirPods are checked more often then.
     var drawerOpen = false {
-        didSet { if drawerOpen && !oldValue { refreshAccessories(force: false) } }
+        didSet {
+            guard drawerOpen && !oldValue else { return }
+            // Bring the drawer's figures up to date straight away (they're only published while it's open).
+            now = Date()
+            publishDrawerReadings()
+            refreshAccessories(force: false)
+        }
+    }
+
+    // The latest readings. While the drawer is closed nothing on screen shows them, so they are kept here
+    // instead of being published every second (which redrew the whole widget, glass and all, each tick).
+    private var latestCPU: Double?
+    private var latestMemory: Double?
+    private var latestNetwork: NetRate?
+    private var latestTemperature: Double?
+    private var latestFan: Double?
+
+    private func publishDrawerReadings() {
+        if cpu != latestCPU { cpu = latestCPU }
+        if memory != latestMemory { memory = latestMemory }
+        if network != latestNetwork { network = latestNetwork }
+        if temperature != latestTemperature { temperature = latestTemperature }
+        if fan != latestFan { fan = latestFan }
     }
 
     /// Sample data used for screenshots, so they never show anything personal.
@@ -154,10 +183,20 @@ final class DashboardModel: ObservableObject {
 
     private func tick() {
         tickCount += 1
-        now = Date()
+        let now = Date()
+        // The tab shows hours and minutes only, so while the drawer is closed the clock is published once a
+        // minute; the open drawer (seconds on the focus timer) gets it every second.
+        if drawerOpen || Int(now.timeIntervalSince1970 / 60) != Int(self.now.timeIntervalSince1970 / 60) {
+            self.now = now
+        }
         sampleFast()
+        // Ticked on a copy, so the published timer only changes (and redraws) when it actually finishes.
+        var f = focus
+        let finished = f.tick(at: now)
+        if finished { focus = f }
         // Only chime if it finished just now, not if it ran out while the Mac was asleep.
-        if focus.tick(at: now), focus.justFinished(at: now) {
+        if finished, focus.justFinished(at: now) {
+            beadAt = now
             NSSound(named: "Glass")?.play()
             broadcastFocus()
         } else if focus.isRunning, tickCount % 60 == 0 {
@@ -169,6 +208,12 @@ final class DashboardModel: ObservableObject {
         if tickCount % 300 == 0 { refreshEvent() } else if eventDaysKey != shownMonth { refreshEventDays() }
         // Move on as soon as the shown event ends, rather than at the next five-minute check.
         if let e = nextEvent, now >= e.end { refreshEvent() }
+        if tickCount % 60 == 1 { upcoming = calendar.upcoming(after: now) }
+        if let k = EdgeBead.meetingSoon(upcoming, now: now, shown: beadEvents) {
+            if beadEvents.count > 200 { beadEvents.removeAll() }
+            beadEvents.insert(k)
+            beadAt = now
+        }
         if tickCount % (20 * 60) == 0 { refreshWeather() }
         if let r = weatherRetryAt, now >= r { weatherRetryAt = nil; refreshWeather() }
         if let w = weather, !Weather.isFresh(w, now: now) { weather = nil }
@@ -179,24 +224,30 @@ final class DashboardModel: ObservableObject {
     private func sampleFast() {
         let ticks = CPUSampler.read()
         if let u = CPUMath.usage(previous: previousTicks, current: ticks) {
-            cpu = cpuSmooth.add(u)
+            latestCPU = cpuSmooth.add(u)
         }
         previousTicks = ticks
-        memory = MemorySampler.read() ?? memory
+        latestMemory = MemorySampler.read() ?? latestMemory
 
         let t = ProcessInfo.processInfo.systemUptime
         if let c = NetworkSampler.read(now: t) {
-            if let p = previousNet, let r = NetworkMath.rate(previous: p, current: c) { network = r }
+            if let p = previousNet, let r = NetworkMath.rate(previous: p, current: c) { latestNetwork = r }
             previousNet = c
         }
+        if drawerOpen { publishDrawerReadings() }
     }
 
     private func sampleSlow() {
-        battery = BatterySampler.read()
-        disk = DiskSampler.read() ?? disk
-        thermal = ThermalSampler.read()
-        temperature = smc?.cpuTemperature()
-        fan = smc?.fanSpeed()
+        // Published only when something actually changed, so an unchanged reading never redraws the widget.
+        let b = BatterySampler.read()
+        if b != battery { battery = b }
+        let d = DiskSampler.read() ?? disk
+        if d != disk { disk = d }
+        let th = ThermalSampler.read()
+        if th != thermal { thermal = th }
+        latestTemperature = smc?.cpuTemperature()
+        latestFan = smc?.fanSpeed()
+        if drawerOpen { publishDrawerReadings() }
         rebuildDevices()
     }
 
@@ -244,7 +295,7 @@ final class DashboardModel: ObservableObject {
         weatherService.refresh { [weak self] w in
             guard let self else { return }
             if let w {
-                self.weather = w
+                if w != self.weather { self.weather = w }
             } else {
                 // Try again in a minute rather than waiting 20.
                 self.weatherRetryAt = Date().addingTimeInterval(60)
@@ -253,8 +304,9 @@ final class DashboardModel: ObservableObject {
     }
 
     func refreshEvent() {
-        nextEvent = calendar.next(after: Date())
-        calendarOff = calendar.accessDenied
+        let next = calendar.next(after: Date())
+        if next != nextEvent { nextEvent = next }
+        if calendar.accessDenied != calendarOff { calendarOff = calendar.accessDenied }
         refreshEventDays()
     }
 
@@ -264,7 +316,8 @@ final class DashboardModel: ObservableObject {
         let weeks = MonthGrid.weeks(for: shownMonth, today: now, calendar: c)
         guard let first = weeks.first?.first?.date, let lastDay = weeks.last?.last?.date,
               let end = c.date(byAdding: .day, value: 1, to: lastDay) else { return }
-        eventDays = MonthGrid.eventDays(calendar.events(from: first, to: end), from: first, to: end, calendar: c)
+        let days = MonthGrid.eventDays(calendar.events(from: first, to: end), from: first, to: end, calendar: c)
+        if days != eventDays { eventDays = days }
         eventDaysKey = shownMonth
     }
 
@@ -295,13 +348,14 @@ final class DashboardModel: ObservableObject {
     }
 
     func recomputeStatus() {
-        status = StatusRules.evaluate(StatusInputs(
-            cpu: cpu, memory: memory,
+        let s = StatusRules.evaluate(StatusInputs(
+            cpu: latestCPU ?? cpu, memory: latestMemory ?? memory,
             batteryLevel: battery?.level, batteryCharging: battery?.charging ?? false,
             diskFreeFraction: disk.map { DiskMath.freeFraction(free: $0.free, total: $0.total) },
             thermal: thermal,
-            focusJustFinished: focus.justFinished(at: now),
+            focusJustFinished: focus.justFinished(at: Date()),
             lowDevice: BatteryRules.lowestAccessory(devices)?.name))
+        if s != status { status = s }
     }
 
     // MARK: Words for the drawer
